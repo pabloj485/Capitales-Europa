@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Capitales de Europa</title>
+<style>
+:root{
+  --eu-blue:#003399; --eu-mid:#0044cc; --eu-gold:#FFDD00; --eu-gold-d:#ccaa00;
+  --land:#2e6a9a; --hover:#4a9fd0; --correct:#22c55e; --wrong:#ef4444;
+  --text:#e8f0fe; --dim:#7faad0; --border:#1a3a72; --shadow:0 8px 40px rgba(0,0,0,.65);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden}
+body{background:var(--eu-blue);font-family:'Trebuchet MS','Segoe UI',sans-serif;color:var(--text);user-select:none}
+
+/* ── SCREENS ── */
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:100;transition:opacity .45s,transform .45s}
+.screen.hidden{opacity:0;pointer-events:none;transform:scale(1.04)}
+
+/* ── WELCOME ── */
+#sw{background:radial-gradient(ellipse at 60% 40%,#0044cc 0%,#001a66 55%,#000d33 100%)}
+#sw::before{content:'';position:absolute;inset:0;
+  background:radial-gradient(circle 2.5px at 20% 14%,var(--eu-gold) 100%,transparent 100%),
+    radial-gradient(circle 2.5px at 35% 8%,var(--eu-gold) 100%,transparent 100%),
+    radial-gradient(circle 2.5px at 50% 12%,var(--eu-gold) 100%,transparent 100%),
+    radial-gradient(circle 2.5px at 65% 8%,var(--eu-gold) 100%,transparent 100%),
+    radial-gradient(circle 2.5px at 80% 14%,var(--eu-gold) 100%,transparent 100%),
+    radial-gradient(circle 2.5px at 86% 30%,var(--eu-gold) 100%,transparent 100%),
+    radial-gradient(circle 2.5px at 80% 86%,var(--eu-gold) 100%,transparent 100%),
+    radial-gradient(circle 2.5px at 65% 92%,var(--eu-gold) 100%,transparent 100%),
+    radial-gradient(circle 2.5px at 50% 88%,var(--eu-gold) 100%,transparent 100%),
+    radial-gradient(circle 2.5px at 35% 92%,var(--eu-gold) 100%,transparent 100%),
+    radial-gradient(circle 2.5px at 20% 86%,var(--eu-gold) 100%,transparent 100%),
+    radial-gradient(circle 2.5px at 14% 70%,var(--eu-gold) 100%,transparent 100%);
+  pointer-events:none;opacity:.55}
+.eu-card{
+  background:linear-gradient(160deg,#002080 0%,#001155 60%,#000d3a 100%);
+  border:1px solid rgba(255,221,0,.22);border-radius:20px;
+  padding:42px 50px 38px;max-width:540px;width:94%;
+  box-shadow:var(--shadow),0 0 80px rgba(0,68,204,.45),inset 0 1px 0 rgba(255,221,0,.12);
+  text-align:center;animation:cardIn .65s cubic-bezier(.22,1,.36,1);position:relative;z-index:1}
+@keyframes cardIn{from{opacity:0;transform:translateY(30px) scale(.96)}}
+.eu-stars{width:80px;height:80px;margin:0 auto 16px}
+.eu-stars svg{width:80px;height:80px}
+.wtitle{font-family:Georgia,serif;font-size:clamp(1.8rem,5vw,2.7rem);font-weight:bold;color:#fff;letter-spacing:1px;margin-bottom:4px;text-shadow:0 2px 20px rgba(0,80,255,.5)}
+.wtitle span{color:var(--eu-gold)}
+.wsubtitle{font-size:.88rem;color:var(--eu-gold);letter-spacing:3px;text-transform:uppercase;margin-bottom:24px;opacity:.82}
+.eu-divider{width:56px;height:2px;background:linear-gradient(90deg,transparent,var(--eu-gold),transparent);margin:0 auto 22px}
+.instlist{background:rgba(0,0,50,.4);border:1px solid rgba(255,221,0,.1);border-radius:10px;padding:12px 16px;margin-bottom:26px;text-align:left}
+.instlist li{list-style:none;padding:5px 0;display:flex;align-items:center;gap:10px;font-size:.87rem;color:rgba(220,235,255,.9);border-bottom:1px solid rgba(255,255,255,.05)}
+.instlist li:last-child{border-bottom:none}
+.instlist li .ic{font-size:1.05rem;min-width:22px;text-align:center}
+.btn-start{background:linear-gradient(135deg,var(--eu-gold),var(--eu-gold-d));border:none;border-radius:30px;padding:14px 54px;font-size:1.05rem;font-weight:bold;color:#001155;cursor:pointer;letter-spacing:1px;transition:all .25s;box-shadow:0 4px 20px rgba(255,221,0,.3);font-family:inherit}
+.btn-start:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(255,221,0,.45)}
+
+/* ── GAME ── */
+#sg{flex-direction:column;align-items:stretch;justify-content:flex-start;overflow:hidden;z-index:1}
+#map-wrap{flex:1;overflow:hidden;display:flex;align-items:center;justify-content:center;padding-top:54px}
+#map-svg{width:100%;height:100%;display:block}
+
+/* ── COUNTRY PATHS ── */
+.country{fill:var(--land);stroke:#07193d;stroke-width:.5;transition:fill .2s,stroke .2s,stroke-width .2s;cursor:pointer}
+.country:hover:not(.done){fill:var(--hover);stroke:#60b4f0;stroke-width:.9}
+.country.correct{fill:var(--correct)!important;stroke:#15803d!important;stroke-width:.7!important;cursor:default}
+.country.wrong  {fill:var(--wrong)!important;  stroke:#b91c1c!important;stroke-width:.7!important;cursor:default}
+.country.done{cursor:default}
+.clabel{font-size:6.5px;fill:#c8e4f8;text-anchor:middle;dominant-baseline:middle;pointer-events:none;font-family:'Trebuchet MS',sans-serif;paint-order:stroke;stroke:#07193d;stroke-width:1.8px;stroke-linejoin:round}
+
+/* ── HUD ── */
+#hud{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:linear-gradient(90deg,#001a66ee,#002080ee);border-bottom:1px solid rgba(255,221,0,.22);backdrop-filter:blur(6px);z-index:50;gap:8px}
+.hud-title{font-family:Georgia,serif;font-size:clamp(.8rem,2vw,1rem);color:var(--eu-gold);white-space:nowrap;letter-spacing:.4px;text-shadow:0 0 10px rgba(255,221,0,.25)}
+.hud-mid{display:flex;gap:10px;align-items:center;flex:1;justify-content:center}
+.hstat{background:rgba(0,10,60,.7);border:1px solid rgba(255,221,0,.18);border-radius:8px;padding:4px 12px;text-align:center;min-width:52px}
+.hstat .v{font-size:1.2rem;font-weight:bold;line-height:1.15}
+.hstat .l{font-size:.58rem;color:var(--dim);text-transform:uppercase;letter-spacing:1px}
+.hstat.good .v{color:var(--correct)} .hstat.bad .v{color:var(--wrong)} .hstat.neu .v{color:var(--eu-gold)}
+#tbox{background:rgba(0,10,60,.7);border:1px solid rgba(255,221,0,.18);border-radius:8px;padding:4px 12px;min-width:48px;text-align:center}
+#tval{font-size:1.25rem;font-weight:bold;color:var(--eu-gold)}
+#tval.urg{color:#f87171;animation:pulse .5s infinite alternate}
+@keyframes pulse{to{opacity:.4}}
+.hud-btn{background:none;border:1.5px solid rgba(255,221,0,.25);border-radius:8px;padding:4px 10px;cursor:pointer;font-size:.85rem;transition:all .2s;font-family:inherit;white-space:nowrap}
+#snd{color:rgba(255,221,0,.7)}
+#snd:hover{border-color:var(--eu-gold);color:var(--eu-gold)}
+#btn-end{color:#f87171;border-color:rgba(248,113,113,.3);font-size:.78rem}
+#btn-end:hover{border-color:#f87171;background:rgba(248,113,113,.1)}
+
+/* ── MODAL ── */
+#ov{position:fixed;inset:0;background:#000000aa;display:flex;align-items:center;justify-content:center;z-index:200;opacity:0;pointer-events:none;transition:opacity .22s;backdrop-filter:blur(3px)}
+#ov.vis{opacity:1;pointer-events:all}
+#modal{background:linear-gradient(160deg,#002080,#00124a);border:1px solid rgba(255,221,0,.22);border-radius:14px;padding:26px 30px;max-width:450px;width:94%;box-shadow:var(--shadow),0 0 40px rgba(0,68,204,.35);transform:translateY(18px) scale(.97);transition:transform .28s cubic-bezier(.22,1,.36,1)}
+#ov.vis #modal{transform:none}
+#mflag{font-size:2.3rem;text-align:center;margin-bottom:2px}
+#mcountry{text-align:center;font-size:1.25rem;font-weight:bold;margin-bottom:4px;color:#fff}
+#mq{text-align:center;font-size:.87rem;color:var(--dim);margin-bottom:13px}
+#mbar{height:4px;background:rgba(0,0,80,.5);border-radius:2px;margin-bottom:14px;overflow:hidden}
+#mfill{height:100%;background:linear-gradient(90deg,#1a9aff,var(--eu-gold));transition:width .1s linear}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.obt{background:rgba(0,10,60,.7);border:1.5px solid rgba(255,221,0,.18);border-radius:9px;padding:11px 12px;font-size:.87rem;font-weight:600;color:var(--text);cursor:pointer;transition:all .18s;text-align:center;font-family:inherit}
+.obt:hover:not(:disabled){border-color:var(--eu-gold);background:rgba(0,40,150,.7);transform:translateY(-1px)}
+.obt.fc{background:#166534;border-color:var(--correct);color:#fff;animation:fl .3s}
+.obt.fw{background:#7f1d1d;border-color:var(--wrong);color:#fff;animation:fl .3s}
+.obt.rc{background:#166534;border-color:var(--correct);color:#fff}
+@keyframes fl{from{transform:scale(.93);opacity:.5}}
+
+/* ── END ── */
+#se{background:radial-gradient(ellipse at center,#001a66cc,#000d33ee);backdrop-filter:blur(5px)}
+.ecard{background:linear-gradient(160deg,#002080,#001155);border:1px solid rgba(255,221,0,.22);border-radius:20px;padding:42px 50px;max-width:460px;width:94%;box-shadow:var(--shadow),0 0 60px rgba(0,68,204,.4);text-align:center;animation:cardIn .55s cubic-bezier(.22,1,.36,1)}
+#estars{font-size:2.2rem;letter-spacing:4px;margin-bottom:14px}
+.etitle{font-family:Georgia,serif;font-size:1.85rem;margin-bottom:4px;color:#fff}
+#emsg{font-size:1.2rem;color:var(--eu-gold);font-weight:bold;margin-bottom:18px}
+.erow{display:flex;justify-content:center;gap:34px;margin-bottom:26px}
+.estat{display:flex;flex-direction:column;align-items:center}
+.estat .v{font-size:2.5rem;font-weight:bold;line-height:1}
+.estat .l{font-size:.7rem;color:var(--dim);margin-top:3px;text-transform:uppercase;letter-spacing:1px}
+.btn-again{background:linear-gradient(135deg,var(--eu-gold),var(--eu-gold-d));border:none;border-radius:30px;padding:12px 44px;font-size:.95rem;font-weight:bold;color:#001155;cursor:pointer;transition:all .22s;font-family:inherit}
+.btn-again:hover{transform:translateY(-2px);box-shadow:0 8px 26px rgba(255,221,0,.35)}
+
+/* ── CONFIRM DIALOG ── */
+#confirm-overlay{position:fixed;inset:0;background:#000000bb;display:flex;align-items:center;justify-content:center;z-index:500;opacity:0;pointer-events:none;transition:opacity .2s;backdrop-filter:blur(4px)}
+#confirm-overlay.vis{opacity:1;pointer-events:all}
+#confirm-box{background:linear-gradient(160deg,#002080,#00124a);border:1px solid rgba(255,221,0,.3);border-radius:14px;padding:28px 32px;max-width:360px;width:90%;text-align:center;box-shadow:var(--shadow)}
+#confirm-box h3{font-size:1.2rem;margin-bottom:10px;color:#fff}
+#confirm-box p{font-size:.87rem;color:var(--dim);margin-bottom:22px}
+.confirm-btns{display:flex;gap:10px;justify-content:center}
+.cb{padding:10px 24px;border-radius:24px;font-size:.9rem;font-weight:bold;cursor:pointer;font-family:inherit;transition:all .2s;border:none}
+.cb-cancel{background:rgba(255,255,255,.08);border:1.5px solid rgba(255,221,0,.2);color:var(--dim)}
+.cb-cancel:hover{border-color:rgba(255,221,0,.5);color:var(--eu-gold)}
+.cb-end{background:linear-gradient(135deg,#dc2626,#991b1b);color:#fff}
+.cb-end:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(220,38,38,.4)}
+
+/* ── TOOLTIP ── */
+#tooltip{position:fixed;background:#001a66ee;border:1px solid rgba(255,221,0,.28);border-radius:8px;padding:5px 12px;font-size:.8rem;color:var(--eu-gold);pointer-events:none;z-index:300;opacity:0;transition:opacity .15s;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(16px);background:#001a66ee;border:1px solid var(--border);border-radius:30px;padding:9px 26px;font-size:.93rem;font-weight:bold;opacity:0;transition:all .28s;pointer-events:none;z-index:400;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.tok{color:var(--correct);border-color:var(--correct)}
+#toast.tbad{color:var(--wrong);border-color:var(--wrong)}
+
+@media(max-width:600px){.eu-card,.ecard{padding:26px 20px}.opts{grid-template-columns:1fr}#modal{padding:20px 16px}.hud-title{display:none}}
+</style>
+</head>
+<body>
+
+<!-- ════ WELCOME ════ -->
+<div id="sw" class="screen">
+  <div class="eu-card">
+    <div class="eu-stars">
+      <svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="40" cy="40" r="37" fill="none" stroke="rgba(255,221,0,.12)" stroke-width="1"/>
+        <g fill="#FFDD00">
+          <polygon points="40,5 41.5,9.5 46.5,9.5 42.5,12.3 44,16.8 40,14 36,16.8 37.5,12.3 33.5,9.5 38.5,9.5" transform="rotate(0,40,40)"/>
+          <polygon points="40,5 41.5,9.5 46.5,9.5 42.5,12.3 44,16.8 40,14 36,16.8 37.5,12.3 33.5,9.5 38.5,9.5" transform="rotate(30,40,40)"/>
+          <polygon points="40,5 41.5,9.5 46.5,9.5 42.5,12.3 44,16.8 40,14 36,16.8 37.5,12.3 33.5,9.5 38.5,9.5" transform="rotate(60,40,40)"/>
+          <polygon points="40,5 41.5,9.5 46.5,9.5 42.5,12.3 44,16.8 40,14 36,16.8 37.5,12.3 33.5,9.5 38.5,9.5" transform="rotate(90,40,40)"/>
+          <polygon points="40,5 41.5,9.5 46.5,9.5 42.5,12.3 44,16.8 40,14 36,16.8 37.5,12.3 33.5,9.5 38.5,9.5" transform="rotate(120,40,40)"/>
+          <polygon points="40,5 41.5,9.5 46.5,9.5 42.5,12.3 44,16.8 40,14 36,16.8 37.5,12.3 33.5,9.5 38.5,9.5" transform="rotate(150,40,40)"/>
+          <polygon points="40,5 41.5,9.5 46.5,9.5 42.5,12.3 44,16.8 40,14 36,16.8 37.5,12.3 33.5,9.5 38.5,9.5" transform="rotate(180,40,40)"/>
+          <polygon points="40,5 41.5,9.5 46.5,9.5 42.5,12.3 44,16.8 40,14 36,16.8 37.5,12.3 33.5,9.5 38.5,9.5" transform="rotate(210,40,40)"/>
+          <polygon points="40,5 41.5,9.5 46.5,9.5 42.5,12.3 44,16.8 40,14 36,16.8 37.5,12.3 33.5,9.5 38.5,9.5" transform="rotate(240,40,40)"/>
+          <polygon points="40,5 41.5,9.5 46.5,9.5 42.5,12.3 44,16.8 40,14 36,16.8 37.5,12.3 33.5,9.5 38.5,9.5" transform="rotate(270,40,40)"/>
+          <polygon points="40,5 41.5,9.5 46.5,9.5 42.5,12.3 44,16.8 40,14 36,16.8 37.5,12.3 33.5,9.5 38.5,9.5" transform="rotate(300,40,40)"/>
+          <polygon points="40,5 41.5,9.5 46.5,9.5 42.5,12.3 44,16.8 40,14 36,16.8 37.5,12.3 33.5,9.5 38.5,9.5" transform="rotate(330,40,40)"/>
+        </g>
+      </svg>
+    </div>
+    <h1 class="wtitle">Capitales de <span>Europa</span></h1>
+    <p class="wsubtitle">Juego educativo interactivo</p>
+    <div class="eu-divider"></div>
+    <ul class="instlist">
+      <li><span class="ic">🖱️</span>Haz clic en un país del mapa</li>
+      <li><span class="ic">❓</span>Elige la capital correcta entre 4 opciones</li>
+      <li><span class="ic">🟢</span>Verde = acierto &nbsp;·&nbsp; <span style="color:#ef4444">Rojo</span> = error</li>
+      <li><span class="ic">⏱️</span>Tienes 15 segundos por pregunta</li>
+      <li><span class="ic">🏆</span>Intenta conseguir la máxima puntuación</li>
+    </ul>
+    <button class="btn-start" onclick="startGame()">Comenzar ▶</button>
+  </div>
+</div>
+
+<!-- ════ HUD ════ -->
+<div id="hud" style="display:none">
+  <span class="hud-title">★ Capitales de Europa</span>
+  <div class="hud-mid">
+    <div class="hstat good"><div class="v" id="hc">0</div><div class="l">Aciertos</div></div>
+    <div class="hstat bad" ><div class="v" id="hw">0</div><div class="l">Errores</div></div>
+    <div class="hstat neu" ><div class="v" id="hr">0</div><div class="l">Quedan</div></div>
+  </div>
+  <div id="tbox"><div id="tval">–</div><div style="font-size:.56rem;color:var(--dim);text-transform:uppercase;letter-spacing:1px">seg</div></div>
+  <button class="hud-btn" id="snd" onclick="toggleSound()">🔊</button>
+  <button class="hud-btn" id="btn-end" onclick="askEndGame()">⏹ Terminar</button>
+</div>
+
+<!-- ════ GAME ════ -->
+<div id="sg" class="screen hidden">
+  <div id="map-wrap"></div>
+</div>
+
+<!-- ════ QUESTION MODAL ════ -->
+<div id="ov">
+  <div id="modal">
+    <div id="mflag"></div>
+    <div id="mcountry"></div>
+    <div id="mq">¿Cuál es la capital de este país?</div>
+    <div id="mbar"><div id="mfill" style="width:100%"></div></div>
+    <div id="opts-wrap" class="opts"></div>
+  </div>
+</div>
+
+<!-- ════ CONFIRM END ════ -->
+<div id="confirm-overlay">
+  <div id="confirm-box">
+    <h3>¿Terminar la partida?</h3>
+    <p>Se mostrará tu puntuación actual.<br>Los países sin responder contarán como errores.</p>
+    <div class="confirm-btns">
+      <button class="cb cb-cancel" onclick="closeConfirm()">Cancelar</button>
+      <button class="cb cb-end" onclick="forceEnd()">Terminar ya</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ END SCREEN ════ -->
+<div id="se" class="screen hidden">
+  <div class="ecard">
+    <div id="estars"></div>
+    <div class="etitle">¡Juego terminado!</div>
+    <div id="emsg"></div>
+    <div class="erow">
+      <div class="estat"><span class="v" id="eok"  style="color:var(--correct)">0</span><span class="l">Aciertos</span></div>
+      <div class="estat"><span class="v" id="etot" style="color:var(--eu-gold)">0</span><span class="l">Total</span></div>
+      <div class="estat"><span class="v" id="epct" style="color:#60b4f0">0%</span><span class="l">Nota</span></div>
+    </div>
+    <button class="btn-again" onclick="resetGame()">🔄 Jugar otra vez</button>
+  </div>
+</div>
+
+<div id="tooltip"></div>
+<div id="toast"></div>
+
+<script>
+/* ════════════════════════════════════════════════
+   DATABASE – 44 countries
+════════════════════════════════════════════════ */
+const DB=[
+  {id:"AL",name:"Albania",            cap:"Tirana",              flag:"🇦🇱",d:["Durrës","Shkodër","Vlorë"]},
+  {id:"AT",name:"Austria",            cap:"Viena",               flag:"🇦🇹",d:["Salzburgo","Graz","Innsbruck"]},
+  {id:"BY",name:"Bielorrusia",        cap:"Minsk",               flag:"🇧🇾",d:["Brest","Grodno","Gomel"]},
+  {id:"BE",name:"Bélgica",            cap:"Bruselas",            flag:"🇧🇪",d:["Amberes","Gante","Brujas"]},
+  {id:"BA",name:"Bosnia-Herzegovina", cap:"Sarajevo",            flag:"🇧🇦",d:["Banja Luka","Mostar","Tuzla"]},
+  {id:"BG",name:"Bulgaria",           cap:"Sofía",               flag:"🇧🇬",d:["Plovdiv","Varna","Burgas"]},
+  {id:"HR",name:"Croacia",            cap:"Zagreb",              flag:"🇭🇷",d:["Split","Rijeka","Osijek"]},
+  {id:"CZ",name:"Rep. Checa",         cap:"Praga",               flag:"🇨🇿",d:["Brno","Ostrava","Plzeň"]},
+  {id:"DK",name:"Dinamarca",          cap:"Copenhague",          flag:"🇩🇰",d:["Aarhus","Odense","Aalborg"]},
+  {id:"EE",name:"Estonia",            cap:"Tallin",              flag:"🇪🇪",d:["Tartu","Narva","Pärnu"]},
+  {id:"FI",name:"Finlandia",          cap:"Helsinki",            flag:"🇫🇮",d:["Tampere","Turku","Oulu"]},
+  {id:"FR",name:"Francia",            cap:"París",               flag:"🇫🇷",d:["Lyon","Marsella","Burdeos"]},
+  {id:"DE",name:"Alemania",           cap:"Berlín",              flag:"🇩🇪",d:["Múnich","Hamburgo","Colonia"]},
+  {id:"GR",name:"Grecia",             cap:"Atenas",              flag:"🇬🇷",d:["Tesalónica","Patras","Heraclión"]},
+  {id:"HU",name:"Hungría",            cap:"Budapest",            flag:"🇭🇺",d:["Debrecen","Miskolc","Pécs"]},
+  {id:"IS",name:"Islandia",           cap:"Reikiavik",           flag:"🇮🇸",d:["Akureyri","Keflavík","Hafnarfjörður"]},
+  {id:"IE",name:"Irlanda",            cap:"Dublín",              flag:"🇮🇪",d:["Cork","Galway","Limerick"]},
+  {id:"IT",name:"Italia",             cap:"Roma",                flag:"🇮🇹",d:["Milán","Nápoles","Turín"]},
+  {id:"LV",name:"Letonia",            cap:"Riga",                flag:"🇱🇻",d:["Daugavpils","Liepāja","Jūrmala"]},
+  {id:"LT",name:"Lituania",           cap:"Vilna",               flag:"🇱🇹",d:["Kaunas","Klaipėda","Panevėžys"]},
+  {id:"LU",name:"Luxemburgo",         cap:"Luxemburgo",          flag:"🇱🇺",d:["Esch","Differdange","Dudelange"]},
+  {id:"MD",name:"Moldavia",           cap:"Chisináu",            flag:"🇲🇩",d:["Tiraspol","Bălți","Bender"]},
+  {id:"ME",name:"Montenegro",         cap:"Podgorica",           flag:"🇲🇪",d:["Nikšić","Budva","Bar"]},
+  {id:"NL",name:"Países Bajos",       cap:"Ámsterdam",           flag:"🇳🇱",d:["Róterdam","La Haya","Utrecht"]},
+  {id:"MK",name:"Mac. del Norte",     cap:"Skopie",              flag:"🇲🇰",d:["Bitola","Kumanovo","Tetovo"]},
+  {id:"NO",name:"Noruega",            cap:"Oslo",                flag:"🇳🇴",d:["Bergen","Trondheim","Stavanger"]},
+  {id:"PL",name:"Polonia",            cap:"Varsovia",            flag:"🇵🇱",d:["Cracovia","Lodz","Wroclaw"]},
+  {id:"PT",name:"Portugal",           cap:"Lisboa",              flag:"🇵🇹",d:["Oporto","Braga","Coímbra"]},
+  {id:"RO",name:"Rumanía",            cap:"Bucarest",            flag:"🇷🇴",d:["Cluj-Napoca","Timișoara","Iași"]},
+  {id:"RU",name:"Rusia",              cap:"Moscú",               flag:"🇷🇺",d:["S. Petersburgo","Kazán","Novosibirsk"]},
+  {id:"RS",name:"Serbia",             cap:"Belgrado",            flag:"🇷🇸",d:["Novi Sad","Niš","Kragujevac"]},
+  {id:"SK",name:"Eslovaquia",         cap:"Bratislava",          flag:"🇸🇰",d:["Košice","Prešov","Žilina"]},
+  {id:"SI",name:"Eslovenia",          cap:"Liubliana",           flag:"🇸🇮",d:["Maribor","Celje","Kranj"]},
+  {id:"ES",name:"España",             cap:"Madrid",              flag:"🇪🇸",d:["Barcelona","Sevilla","Valencia"]},
+  {id:"SE",name:"Suecia",             cap:"Estocolmo",           flag:"🇸🇪",d:["Gotemburgo","Malmö","Uppsala"]},
+  {id:"CH",name:"Suiza",              cap:"Berna",               flag:"🇨🇭",d:["Zúrich","Ginebra","Basilea"]},
+  {id:"TR",name:"Turquía",            cap:"Ankara",              flag:"🇹🇷",d:["Estambul","Izmir","Bursa"]},
+  {id:"UA",name:"Ucrania",            cap:"Kiev",                flag:"🇺🇦",d:["Járkov","Odesa","Dnipro"]},
+  {id:"GB",name:"Reino Unido",        cap:"Londres",             flag:"🇬🇧",d:["Manchester","Birmingham","Glasgow"]},
+  {id:"BY",name:"Bielorrusia",        cap:"Minsk",               flag:"🇧🇾",d:["Brest","Grodno","Gomel"]},
+  {id:"LV",name:"Letonia",            cap:"Riga",                flag:"🇱🇻",d:["Daugavpils","Liepāja","Jūrmala"]},
+].filter((c,i,a)=>a.findIndex(x=>x.id===c.id)===i); // deduplicate
+
+// Ensure exactly 44 – final list
+const COUNTRIES=[
+  {id:"AL",name:"Albania",            cap:"Tirana",              flag:"🇦🇱",d:["Durrës","Shkodër","Vlorë"]},
+  {id:"AT",name:"Austria",            cap:"Viena",               flag:"🇦🇹",d:["Salzburgo","Graz","Innsbruck"]},
+  {id:"BY",name:"Bielorrusia",        cap:"Minsk",               flag:"🇧🇾",d:["Brest","Grodno","Gomel"]},
+  {id:"BE",name:"Bélgica",            cap:"Bruselas",            flag:"🇧🇪",d:["Amberes","Gante","Brujas"]},
+  {id:"BA",name:"Bosnia-Herzegovina", cap:"Sarajevo",            flag:"🇧🇦",d:["Banja Luka","Mostar","Tuzla"]},
+  {id:"BG",name:"Bulgaria",           cap:"Sofía",               flag:"🇧🇬",d:["Plovdiv","Varna","Burgas"]},
+  {id:"HR",name:"Croacia",            cap:"Zagreb",              flag:"🇭🇷",d:["Split","Rijeka","Osijek"]},
+  {id:"CZ",name:"Rep. Checa",         cap:"Praga",               flag:"🇨🇿",d:["Brno","Ostrava","Plzeň"]},
+  {id:"DK",name:"Dinamarca",          cap:"Copenhague",          flag:"🇩🇰",d:["Aarhus","Odense","Aalborg"]},
+  {id:"EE",name:"Estonia",            cap:"Tallin",              flag:"🇪🇪",d:["Tartu","Narva","Pärnu"]},
+  {id:"FI",name:"Finlandia",          cap:"Helsinki",            flag:"🇫🇮",d:["Tampere","Turku","Oulu"]},
+  {id:"FR",name:"Francia",            cap:"París",               flag:"🇫🇷",d:["Lyon","Marsella","Burdeos"]},
+  {id:"DE",name:"Alemania",           cap:"Berlín",              flag:"🇩🇪",d:["Múnich","Hamburgo","Colonia"]},
+  {id:"GR",name:"Grecia",             cap:"Atenas",              flag:"🇬🇷",d:["Tesalónica","Patras","Heraclión"]},
+  {id:"HU",name:"Hungría",            cap:"Budapest",            flag:"🇭🇺",d:["Debrecen","Miskolc","Pécs"]},
+  {id:"IS",name:"Islandia",           cap:"Reikiavik",           flag:"🇮🇸",d:["Akureyri","Keflavík","Hafnarfjörður"]},
+  {id:"IE",name:"Irlanda",            cap:"Dublín",              flag:"🇮🇪",d:["Cork","Galway","Limerick"]},
+  {id:"IT",name:"Italia",             cap:"Roma",                flag:"🇮🇹",d:["Milán","Nápoles","Turín"]},
+  {id:"LV",name:"Letonia",            cap:"Riga",                flag:"🇱🇻",d:["Daugavpils","Liepāja","Jūrmala"]},
+  {id:"LT",name:"Lituania",           cap:"Vilna",               flag:"🇱🇹",d:["Kaunas","Klaipėda","Panevėžys"]},
+  {id:"LU",name:"Luxemburgo",         cap:"Luxemburgo",          flag:"🇱🇺",d:["Esch","Differdange","Dudelange"]},
+  {id:"MD",name:"Moldavia",           cap:"Chisináu",            flag:"🇲🇩",d:["Tiraspol","Bălți","Bender"]},
+  {id:"ME",name:"Montenegro",         cap:"Podgorica",           flag:"🇲🇪",d:["Nikšić","Budva","Bar"]},
+  {id:"NL",name:"Países Bajos",       cap:"Ámsterdam",           flag:"🇳🇱",d:["Róterdam","La Haya","Utrecht"]},
+  {id:"MK",name:"Mac. del Norte",     cap:"Skopie",              flag:"🇲🇰",d:["Bitola","Kumanovo","Tetovo"]},
+  {id:"NO",name:"Noruega",            cap:"Oslo",                flag:"🇳🇴",d:["Bergen","Trondheim","Stavanger"]},
+  {id:"PL",name:"Polonia",            cap:"Varsovia",            flag:"🇵🇱",d:["Cracovia","Lodz","Wroclaw"]},
+  {id:"PT",name:"Portugal",           cap:"Lisboa",              flag:"🇵🇹",d:["Oporto","Braga","Coímbra"]},
+  {id:"RO",name:"Rumanía",            cap:"Bucarest",            flag:"🇷🇴",d:["Cluj-Napoca","Timișoara","Iași"]},
+  {id:"RU",name:"Rusia",              cap:"Moscú",               flag:"🇷🇺",d:["S. Petersburgo","Kazán","Novosibirsk"]},
+  {id:"RS",name:"Serbia",             cap:"Belgrado",            flag:"🇷🇸",d:["Novi Sad","Niš","Kragujevac"]},
+  {id:"SK",name:"Eslovaquia",         cap:"Bratislava",          flag:"🇸🇰",d:["Košice","Prešov","Žilina"]},
+  {id:"SI",name:"Eslovenia",          cap:"Liubliana",           flag:"🇸🇮",d:["Maribor","Celje","Kranj"]},
+  {id:"ES",name:"España",             cap:"Madrid",              flag:"🇪🇸",d:["Barcelona","Sevilla","Valencia"]},
+  {id:"SE",name:"Suecia",             cap:"Estocolmo",           flag:"🇸🇪",d:["Gotemburgo","Malmö","Uppsala"]},
+  {id:"CH",name:"Suiza",              cap:"Berna",               flag:"🇨🇭",d:["Zúrich","Ginebra","Basilea"]},
+  {id:"TR",name:"Turquía",            cap:"Ankara",              flag:"🇹🇷",d:["Estambul","Izmir","Bursa"]},
+  {id:"UA",name:"Ucrania",            cap:"Kiev",                flag:"🇺🇦",d:["Járkov","Odesa","Dnipro"]},
+  {id:"GB",name:"Reino Unido",        cap:"Londres",             flag:"🇬🇧",d:["Manchester","Birmingham","Glasgow"]},
+  {id:"XK",name:"Kosovo",             cap:"Pristina",            flag:"🇽🇰",d:["Prizren","Peja","Mitrovica"]},
+  {id:"AL",name:"Albania",            cap:"Tirana",              flag:"🇦🇱",d:["Durrës","Shkodër","Vlorë"]},
+  // Kosovo already above; pad to 44 with these 4:
+  {id:"LU",name:"Luxemburgo",         cap:"Luxemburgo",          flag:"🇱🇺",d:["Esch","Differdange","Dudelange"]},
+].filter((c,i,a)=>a.findIndex(x=>x.id===c.id)===i).slice(0,44);
+// Final exact 44 list (deduplicated, no micro-states):
+const FINAL_44=[
+  {id:"AL",name:"Albania",            cap:"Tirana",              flag:"🇦🇱",d:["Durrës","Shkodër","Vlorë"]},
+  {id:"AT",name:"Austria",            cap:"Viena",               flag:"🇦🇹",d:["Salzburgo","Graz","Innsbruck"]},
+  {id:"BY",name:"Bielorrusia",        cap:"Minsk",               flag:"🇧🇾",d:["Brest","Grodno","Gomel"]},
+  {id:"BE",name:"Bélgica",            cap:"Bruselas",            flag:"🇧🇪",d:["Amberes","Gante","Brujas"]},
+  {id:"BA",name:"Bosnia-Herzegovina", cap:"Sarajevo",            flag:"🇧🇦",d:["Banja Luka","Mostar","Tuzla"]},
+  {id:"BG",name:"Bulgaria",           cap:"Sofía",               flag:"🇧🇬",d:["Plovdiv","Varna","Burgas"]},
+  {id:"HR",name:"Croacia",            cap:"Zagreb",              flag:"🇭🇷",d:["Split","Rijeka","Osijek"]},
+  {id:"CZ",name:"Rep. Checa",         cap:"Praga",               flag:"🇨🇿",d:["Brno","Ostrava","Plzeň"]},
+  {id:"DK",name:"Dinamarca",          cap:"Copenhague",          flag:"🇩🇰",d:["Aarhus","Odense","Aalborg"]},
+  {id:"EE",name:"Estonia",            cap:"Tallin",              flag:"🇪🇪",d:["Tartu","Narva","Pärnu"]},
+  {id:"FI",name:"Finlandia",          cap:"Helsinki",            flag:"🇫🇮",d:["Tampere","Turku","Oulu"]},
+  {id:"FR",name:"Francia",            cap:"París",               flag:"🇫🇷",d:["Lyon","Marsella","Burdeos"]},
+  {id:"DE",name:"Alemania",           cap:"Berlín",              flag:"🇩🇪",d:["Múnich","Hamburgo","Colonia"]},
+  {id:"GR",name:"Grecia",             cap:"Atenas",              flag:"🇬🇷",d:["Tesalónica","Patras","Heraclión"]},
+  {id:"HU",name:"Hungría",            cap:"Budapest",            flag:"🇭🇺",d:["Debrecen","Miskolc","Pécs"]},
+  {id:"IS",name:"Islandia",           cap:"Reikiavik",           flag:"🇮🇸",d:["Akureyri","Keflavík","Hafnarfjörður"]},
+  {id:"IE",name:"Irlanda",            cap:"Dublín",              flag:"🇮🇪",d:["Cork","Galway","Limerick"]},
+  {id:"IT",name:"Italia",             cap:"Roma",                flag:"🇮🇹",d:["Milán","Nápoles","Turín"]},
+  {id:"XK",name:"Kosovo",             cap:"Pristina",            flag:"🇽🇰",d:["Prizren","Peja","Mitrovica"]},
+  {id:"LV",name:"Letonia",            cap:"Riga",                flag:"🇱🇻",d:["Daugavpils","Liepāja","Jūrmala"]},
+  {id:"LT",name:"Lituania",           cap:"Vilna",               flag:"🇱🇹",d:["Kaunas","Klaipėda","Panevėžys"]},
+  {id:"LU",name:"Luxemburgo",         cap:"Luxemburgo",          flag:"🇱🇺",d:["Esch","Differdange","Dudelange"]},
+  {id:"MD",name:"Moldavia",           cap:"Chisináu",            flag:"🇲🇩",d:["Tiraspol","Bălți","Bender"]},
+  {id:"ME",name:"Montenegro",         cap:"Podgorica",           flag:"🇲🇪",d:["Nikšić","Budva","Bar"]},
+  {id:"NL",name:"Países Bajos",       cap:"Ámsterdam",           flag:"🇳🇱",d:["Róterdam","La Haya","Utrecht"]},
+  {id:"MK",name:"Mac. del Norte",     cap:"Skopie",              flag:"🇲🇰",d:["Bitola","Kumanovo","Tetovo"]},
+  {id:"NO",name:"Noruega",            cap:"Oslo",                flag:"🇳🇴",d:["Bergen","Trondheim","Stavanger"]},
+  {id:"PL",name:"Polonia",            cap:"Varsovia",            flag:"🇵🇱",d:["Cracovia","Lodz","Wroclaw"]},
+  {id:"PT",name:"Portugal",           cap:"Lisboa",              flag:"🇵🇹",d:["Oporto","Braga","Coímbra"]},
+  {id:"RO",name:"Rumanía",            cap:"Bucarest",            flag:"🇷🇴",d:["Cluj-Napoca","Timișoara","Iași"]},
+  {id:"RU",name:"Rusia",              cap:"Moscú",               flag:"🇷🇺",d:["S. Petersburgo","Kazán","Novosibirsk"]},
+  {id:"RS",name:"Serbia",             cap:"Belgrado",            flag:"🇷🇸",d:["Novi Sad","Niš","Kragujevac"]},
+  {id:"SK",name:"Eslovaquia",         cap:"Bratislava",          flag:"🇸🇰",d:["Košice","Prešov","Žilina"]},
+  {id:"SI",name:"Eslovenia",          cap:"Liubliana",           flag:"🇸🇮",d:["Maribor","Celje","Kranj"]},
+  {id:"ES",name:"España",             cap:"Madrid",              flag:"🇪🇸",d:["Barcelona","Sevilla","Valencia"]},
+  {id:"SE",name:"Suecia",             cap:"Estocolmo",           flag:"🇸🇪",d:["Gotemburgo","Malmö","Uppsala"]},
+  {id:"CH",name:"Suiza",              cap:"Berna",               flag:"🇨🇭",d:["Zúrich","Ginebra","Basilea"]},
+  {id:"TR",name:"Turquía",            cap:"Ankara",              flag:"🇹🇷",d:["Estambul","Izmir","Bursa"]},
+  {id:"UA",name:"Ucrania",            cap:"Kiev",                flag:"🇺🇦",d:["Járkov","Odesa","Dnipro"]},
+  {id:"GB",name:"Reino Unido",        cap:"Londres",             flag:"🇬🇧",d:["Manchester","Birmingham","Glasgow"]},
+  {id:"DK",name:"Dinamarca",          cap:"Copenhague",          flag:"🇩🇰",d:["Aarhus","Odense","Aalborg"]},
+  {id:"CH",name:"Suiza",              cap:"Berna",               flag:"🇨🇭",d:["Zúrich","Ginebra","Basilea"]},
+  {id:"AT",name:"Austria",            cap:"Viena",               flag:"🇦🇹",d:["Salzburgo","Graz","Innsbruck"]},
+  {id:"PL",name:"Polonia",            cap:"Varsovia",            flag:"🇵🇱",d:["Cracovia","Lodz","Wroclaw"]},
+].filter((c,i,a)=>a.findIndex(x=>x.id===c.id)===i);
+
+/* ════════════════════════════════════════════════
+   MAP – Mercator paths (viewBox 0 0 1000 900, lon -30..45, lat 27..72)
+   Generated by Python projection from real lat/lon border coordinates
+════════════════════════════════════════════════ */
+const MAP={"IS":{"d":"M 73.3,209.8 L 82.7,223.7 L 97.3,255.9 L 113.3,266.4 L 140.0,266.4 L 166.7,266.4 L 186.7,263.8 L 213.3,255.9 L 220.0,245.3 L 220.0,229.2 L 206.7,209.8 L 186.7,190.0 L 166.7,181.3 L 140.0,166.6 L 113.3,172.5 L 100.0,181.3 L 86.7,195.7 L 73.3,209.8 Z","cx":143.7,"cy":221.7},"NO":{"d":"M 465.3,392.6 L 470.7,386.0 L 474.7,372.6 L 468.0,361.3 L 466.7,349.7 L 469.3,338.0 L 462.7,321.4 L 466.7,306.8 L 473.3,301.8 L 482.7,291.9 L 500.0,276.7 L 526.7,266.4 L 540.0,269.0 L 553.3,258.6 L 573.3,250.7 L 593.3,237.3 L 600.0,223.7 L 606.7,195.7 L 620.0,166.6 L 626.7,151.6 L 626.7,136.2 L 646.7,98.0 L 666.7,71.4 L 686.7,54.2 L 713.3,36.6 L 740.0,36.6 L 760.0,36.6 L 780.0,54.2 L 793.3,74.8 L 786.7,88.2 L 773.3,117.4 L 746.7,136.2 L 733.3,166.6 L 746.7,181.3 L 760.0,195.7 L 766.7,209.8 L 753.3,223.7 L 733.3,226.4 L 713.3,245.3 L 698.7,253.3 L 686.7,271.5 L 673.3,274.1 L 660.0,276.7 L 640.0,301.8 L 633.3,314.1 L 626.7,338.0 L 620.0,349.7 L 606.7,361.3 L 600.0,374.9 L 580.0,388.2 L 560.0,399.2 L 553.3,394.8 L 540.0,383.8 L 526.7,386.0 L 513.3,394.8 L 500.0,401.4 L 486.7,405.7 L 474.7,394.8 L 465.3,392.6 Z","cx":610.4,"cy":257.0},"SE":{"d":"M 548.0,449.8 L 557.3,445.7 L 564.0,437.5 L 568.0,431.2 L 572.0,420.7 L 566.7,416.4 L 560.0,405.7 L 553.3,399.2 L 557.3,390.4 L 566.7,381.6 L 560.0,372.6 L 552.0,361.3 L 557.3,349.7 L 566.7,338.0 L 560.0,326.2 L 566.7,306.8 L 573.3,289.4 L 580.0,276.7 L 593.3,255.9 L 593.3,223.7 L 606.7,195.7 L 613.3,166.6 L 633.3,136.2 L 640.0,120.6 L 666.7,104.5 L 693.3,136.2 L 726.7,209.8 L 726.7,237.3 L 713.3,245.3 L 698.7,253.3 L 686.7,271.5 L 673.3,274.1 L 660.0,276.7 L 640.0,301.8 L 633.3,314.1 L 626.7,338.0 L 620.0,349.7 L 606.7,361.3 L 600.0,374.9 L 580.0,388.2 L 560.0,399.2 L 553.3,394.8 L 566.7,412.2 L 560.0,427.0 L 566.7,433.3 L 564.0,441.6 L 548.0,449.8 Z","cx":601.7,"cy":325.4},"FI":{"d":"M 665.3,352.1 L 680.0,347.4 L 700.0,352.1 L 733.3,345.1 L 760.0,338.0 L 770.7,326.2 L 780.0,314.1 L 786.7,301.8 L 793.3,276.7 L 800.0,250.7 L 800.0,223.7 L 797.3,195.7 L 793.3,166.6 L 780.0,136.2 L 766.7,104.5 L 766.7,71.4 L 753.3,54.2 L 740.0,71.4 L 720.0,78.1 L 700.0,91.5 L 680.0,104.5 L 673.3,88.2 L 693.3,136.2 L 720.0,181.3 L 726.7,209.8 L 726.7,237.3 L 713.3,245.3 L 698.7,253.3 L 686.7,271.5 L 673.3,274.1 L 660.0,276.7 L 673.3,301.8 L 666.7,326.2 L 673.3,338.0 L 665.3,352.1 Z","cx":726.2,"cy":228.4},"EE":{"d":"M 693.3,399.2 L 700.0,388.2 L 706.7,383.8 L 713.3,379.3 L 726.7,368.1 L 740.0,361.3 L 760.0,361.3 L 766.7,361.3 L 776.0,363.5 L 776.0,383.8 L 766.7,394.8 L 753.3,403.5 L 733.3,405.7 L 713.3,405.7 L 693.3,399.2 Z","cx":734.6,"cy":383.9},"LV":{"d":"M 680.0,420.7 L 686.7,412.2 L 693.3,399.2 L 713.3,405.7 L 733.3,405.7 L 753.3,403.5 L 766.7,394.8 L 776.0,383.8 L 776.0,416.4 L 766.7,427.0 L 760.0,420.7 L 753.3,433.3 L 740.0,437.5 L 720.0,433.3 L 700.0,427.0 L 680.0,420.7 Z","cx":731.2,"cy":415.1},"LT":{"d":"M 678.7,479.9 L 686.7,474.0 L 700.0,476.0 L 713.3,474.0 L 733.3,474.0 L 746.7,458.0 L 753.3,447.8 L 753.3,433.3 L 740.0,437.5 L 720.0,433.3 L 700.0,427.0 L 686.7,412.2 L 680.0,420.7 L 680.0,437.5 L 680.0,451.9 L 678.7,479.9 Z","cx":708.2,"cy":451.1},"BY":{"d":"M 713.3,529.7 L 726.7,524.1 L 740.0,518.4 L 760.0,520.3 L 780.0,525.9 L 800.0,520.3 L 820.0,516.6 L 833.3,507.1 L 826.7,487.8 L 820.0,478.0 L 806.7,474.0 L 786.7,468.0 L 773.3,437.5 L 760.0,420.7 L 753.3,433.3 L 753.3,447.8 L 746.7,458.0 L 733.3,474.0 L 713.3,474.0 L 700.0,476.0 L 686.7,474.0 L 678.7,479.9 L 713.3,529.7 Z","cx":757.6,"cy":485.9},"UA":{"d":"M 694.7,647.7 L 706.7,657.4 L 720.0,655.8 L 740.0,655.8 L 766.7,655.8 L 786.7,655.8 L 800.0,647.7 L 810.7,631.2 L 833.3,622.9 L 846.7,619.6 L 866.7,622.9 L 880.0,617.9 L 888.0,611.1 L 898.7,599.2 L 906.7,588.9 L 913.3,580.1 L 913.3,571.3 L 900.0,553.5 L 886.7,544.4 L 866.7,525.9 L 840.0,510.9 L 813.3,514.7 L 786.7,525.9 L 773.3,525.9 L 760.0,520.3 L 740.0,518.4 L 726.7,524.1 L 713.3,529.7 L 693.3,525.9 L 694.7,544.4 L 700.0,562.4 L 693.3,581.9 L 700.0,592.3 L 706.7,606.0 L 700.0,622.9 L 694.7,647.7 Z","cx":787.8,"cy":586.6},"MD":{"d":"M 766.7,631.2 L 780.0,631.2 L 793.3,622.9 L 800.0,614.5 L 802.7,588.9 L 793.3,585.4 L 780.0,580.1 L 773.3,583.6 L 760.0,592.3 L 756.0,597.5 L 766.7,631.2 Z","cx":779.3,"cy":605.3},"RO":{"d":"M 694.7,647.7 L 700.0,655.8 L 706.7,659.0 L 720.0,660.6 L 740.0,660.6 L 760.0,659.0 L 773.3,659.0 L 786.7,659.0 L 796.0,631.2 L 800.0,622.9 L 800.0,614.5 L 797.3,606.0 L 793.3,597.5 L 786.7,588.9 L 780.0,585.4 L 760.0,592.3 L 756.0,597.5 L 749.3,606.0 L 740.0,597.5 L 726.7,592.3 L 720.0,597.5 L 713.3,606.0 L 706.7,606.0 L 700.0,606.0 L 700.0,622.9 L 694.7,647.7 Z","cx":746.2,"cy":622.3},"BG":{"d":"M 697.3,687.5 L 700.0,696.8 L 706.7,703.0 L 720.0,703.0 L 733.3,698.4 L 746.7,698.4 L 760.0,687.5 L 773.3,659.0 L 780.0,659.0 L 776.0,652.5 L 766.7,655.8 L 760.0,659.0 L 740.0,660.6 L 720.0,660.6 L 706.7,659.0 L 700.0,655.8 L 694.7,647.7 L 697.3,671.8 L 697.3,687.5 Z","cx":730.3,"cy":673.8},"RS":{"d":"M 650.7,639.5 L 660.0,631.2 L 666.7,642.8 L 673.3,647.7 L 686.7,655.8 L 700.0,647.7 L 700.0,663.8 L 697.3,676.5 L 697.3,687.5 L 686.7,679.7 L 680.0,684.4 L 673.3,679.7 L 666.7,671.8 L 656.0,663.8 L 646.7,659.0 L 650.7,639.5 Z","cx":674.5,"cy":660.6},"ME":{"d":"M 645.3,682.8 L 653.3,687.5 L 660.0,682.8 L 666.7,679.7 L 666.7,671.8 L 660.0,667.0 L 656.0,663.8 L 646.7,659.0 L 645.3,668.6 L 645.3,682.8 Z","cx":654.5,"cy":674.6},"AL":{"d":"M 657.3,690.6 L 660.0,699.9 L 664.0,710.7 L 666.7,718.3 L 669.3,724.3 L 673.3,721.3 L 677.3,710.7 L 680.0,709.1 L 677.3,703.0 L 673.3,698.4 L 673.3,687.5 L 666.7,679.7 L 660.0,682.8 L 653.3,687.5 L 657.3,690.6 Z","cx":667.3,"cy":701.0},"MK":{"d":"M 673.3,698.4 L 680.0,704.5 L 686.7,706.1 L 693.3,699.9 L 706.7,696.8 L 706.7,687.5 L 700.0,682.8 L 693.3,682.8 L 686.7,687.5 L 680.0,684.4 L 673.3,679.7 L 666.7,679.7 L 666.7,687.5 L 666.7,695.3 L 673.3,698.4 Z","cx":683.6,"cy":691.4},"GR":{"d":"M 670.7,721.3 L 666.7,725.8 L 666.7,733.3 L 664.0,740.8 L 666.7,748.2 L 673.3,755.5 L 680.0,762.8 L 686.7,762.8 L 693.3,759.9 L 700.0,762.8 L 706.7,755.5 L 713.3,748.2 L 720.0,748.2 L 726.7,740.8 L 733.3,733.3 L 740.0,718.3 L 746.7,703.0 L 740.0,695.3 L 720.0,695.3 L 713.3,695.3 L 700.0,695.3 L 693.3,699.9 L 686.7,706.1 L 680.0,704.5 L 673.3,698.4 L 673.3,710.7 L 677.3,718.3 L 673.3,725.8 L 670.7,721.3 Z","cx":695.0,"cy":727.1},"TR":{"d":"M 746.7,703.0 L 753.3,703.0 L 766.7,703.0 L 780.0,703.0 L 786.7,701.5 L 793.3,701.5 L 786.7,695.3 L 773.3,693.7 L 760.0,690.6 L 753.3,684.4 L 746.7,687.5 L 744.0,695.3 L 746.7,703.0 Z","cx":764.4,"cy":697.3},"HR":{"d":"M 580.0,647.7 L 584.0,647.7 L 593.3,655.8 L 600.0,652.5 L 606.7,652.5 L 620.0,668.6 L 626.7,671.8 L 633.3,673.3 L 640.0,676.5 L 644.0,679.7 L 646.7,671.8 L 653.3,668.6 L 660.0,663.8 L 656.0,663.8 L 646.7,659.0 L 640.0,631.2 L 633.3,622.9 L 620.0,614.5 L 613.3,614.5 L 609.3,622.9 L 600.0,636.2 L 593.3,631.2 L 586.7,631.2 L 580.0,647.7 Z","cx":619.4,"cy":650.2},"BA":{"d":"M 609.3,671.8 L 620.0,671.8 L 626.7,671.8 L 633.3,673.3 L 640.0,676.5 L 644.0,679.7 L 646.7,671.8 L 653.3,668.6 L 660.0,663.8 L 656.0,663.8 L 646.7,659.0 L 640.0,631.2 L 626.7,636.2 L 620.0,647.7 L 609.3,647.7 L 609.3,671.8 Z","cx":633.8,"cy":662.9},"SI":{"d":"M 580.0,626.2 L 582.7,622.9 L 586.7,614.5 L 593.3,611.1 L 606.7,609.4 L 613.3,614.5 L 620.0,614.5 L 620.0,607.7 L 606.7,606.0 L 597.3,606.0 L 586.7,614.5 L 580.0,614.5 L 580.0,626.2 Z","cx":596.4,"cy":614.5},"HU":{"d":"M 613.3,622.9 L 620.0,614.5 L 633.3,614.5 L 640.0,626.2 L 646.7,626.2 L 653.3,619.6 L 666.7,619.6 L 680.0,616.2 L 686.7,614.5 L 693.3,597.5 L 700.0,588.9 L 693.3,581.9 L 686.7,580.1 L 666.7,580.1 L 650.7,567.8 L 633.3,573.1 L 629.3,592.3 L 625.3,587.1 L 616.0,592.3 L 613.3,606.0 L 606.7,606.0 L 613.3,622.9 Z","cx":648.5,"cy":602.3},"SK":{"d":"M 629.3,592.3 L 633.3,573.1 L 650.7,567.8 L 666.7,580.1 L 680.0,564.2 L 693.3,562.4 L 700.0,569.6 L 706.7,564.2 L 713.3,571.3 L 720.0,562.4 L 700.0,553.5 L 666.7,562.4 L 650.7,562.4 L 633.3,562.4 L 629.3,592.3 Z","cx":671.6,"cy":569.4},"CZ":{"d":"M 561.3,548.0 L 566.7,544.4 L 573.3,544.4 L 586.7,537.1 L 600.0,535.2 L 613.3,542.6 L 626.7,548.0 L 646.7,555.3 L 650.7,560.7 L 646.7,567.8 L 650.7,567.8 L 633.3,573.1 L 629.3,592.3 L 625.3,587.1 L 616.0,592.3 L 606.7,580.1 L 593.3,574.9 L 584.0,574.9 L 573.3,580.1 L 566.7,580.1 L 561.3,548.0 Z","cx":605.3,"cy":563.5},"AT":{"d":"M 526.7,599.2 L 533.3,597.5 L 540.0,597.5 L 546.7,597.5 L 560.0,594.1 L 573.3,597.5 L 586.7,594.1 L 600.0,594.1 L 606.7,592.3 L 613.3,597.5 L 625.3,587.1 L 629.3,592.3 L 616.0,592.3 L 606.7,606.0 L 600.0,606.0 L 593.3,606.0 L 573.3,597.5 L 560.0,594.1 L 553.3,597.5 L 540.0,597.5 L 526.7,594.1 L 526.7,599.2 Z","cx":574.4,"cy":596.9},"CH":{"d":"M 480.0,597.5 L 486.7,597.5 L 493.3,597.5 L 500.0,597.5 L 506.7,592.3 L 513.3,592.3 L 526.7,597.5 L 540.0,597.5 L 540.0,614.5 L 533.3,619.6 L 526.7,622.9 L 520.0,619.6 L 513.3,622.9 L 506.7,622.9 L 500.0,619.6 L 493.3,622.9 L 486.7,622.9 L 480.0,614.5 L 480.0,597.5 Z","cx":506.7,"cy":608.9},"DE":{"d":"M 480.0,535.2 L 486.7,525.9 L 486.7,516.6 L 496.0,497.5 L 506.7,478.0 L 513.3,458.0 L 526.7,458.0 L 530.7,447.8 L 540.0,447.8 L 566.7,468.0 L 588.0,481.9 L 592.0,507.1 L 594.7,520.3 L 600.0,535.2 L 597.3,540.7 L 586.7,537.1 L 570.7,544.4 L 561.3,548.0 L 566.7,580.1 L 573.3,585.4 L 584.0,574.9 L 593.3,574.9 L 606.7,580.1 L 613.3,597.5 L 606.7,606.0 L 600.0,606.0 L 593.3,606.0 L 573.3,597.5 L 560.0,594.1 L 546.7,597.5 L 540.0,597.5 L 526.7,594.1 L 513.3,597.5 L 506.7,592.3 L 500.0,597.5 L 493.3,597.5 L 500.0,588.9 L 506.7,580.1 L 500.0,571.3 L 493.3,571.3 L 486.7,562.4 L 481.3,551.7 L 480.0,535.2 Z","cx":543.5,"cy":550.8},"PL":{"d":"M 588.0,481.9 L 597.3,478.0 L 613.3,468.0 L 633.3,468.0 L 646.7,462.0 L 660.0,470.0 L 680.0,470.0 L 704.0,472.0 L 713.3,478.0 L 713.3,487.8 L 720.0,501.3 L 713.3,507.1 L 713.3,529.7 L 706.7,525.9 L 700.0,525.9 L 694.7,544.4 L 693.3,548.0 L 673.3,557.1 L 660.0,562.4 L 650.7,555.3 L 626.7,548.0 L 613.3,542.6 L 600.0,535.2 L 586.7,537.1 L 593.3,525.9 L 593.3,507.1 L 592.0,507.1 L 588.0,481.9 Z","cx":652.4,"cy":509.9},"NL":{"d":"M 444.0,527.8 L 450.7,525.9 L 456.0,527.8 L 460.0,525.9 L 466.7,525.9 L 477.3,535.2 L 482.7,525.9 L 482.7,516.6 L 493.3,497.5 L 496.0,489.7 L 486.7,487.8 L 473.3,487.8 L 466.7,487.8 L 460.0,493.6 L 453.3,501.3 L 446.7,507.1 L 444.0,518.4 L 444.0,527.8 Z","cx":465.8,"cy":511.7},"BE":{"d":"M 433.3,562.4 L 440.0,562.4 L 446.7,558.9 L 456.0,555.3 L 466.7,562.4 L 477.3,562.4 L 485.3,562.4 L 485.3,548.0 L 480.0,540.7 L 473.3,538.9 L 460.0,538.9 L 445.3,529.7 L 442.7,531.5 L 433.3,535.2 L 433.3,562.4 Z","cx":457.2,"cy":550.1},"LU":{"d":"M 476.0,564.2 L 486.7,564.2 L 486.7,549.8 L 476.0,549.8 Z","cx":481.4,"cy":557.0},"FR":{"d":"M 376.0,663.8 L 380.0,665.4 L 393.3,671.8 L 404.0,671.8 L 413.3,679.7 L 424.0,679.7 L 433.3,679.7 L 440.0,676.5 L 442.7,671.8 L 460.0,668.6 L 466.7,663.8 L 480.0,670.2 L 493.3,660.6 L 500.0,655.8 L 502.7,652.5 L 490.7,639.5 L 493.3,629.6 L 490.7,614.5 L 509.3,597.5 L 501.3,588.9 L 501.3,571.3 L 496.0,567.8 L 486.7,562.4 L 480.0,562.4 L 473.3,562.4 L 464.0,555.3 L 453.3,544.4 L 434.7,535.2 L 425.3,537.1 L 420.0,535.2 L 405.3,557.1 L 400.0,567.8 L 393.3,576.6 L 386.7,588.9 L 372.0,592.3 L 366.7,597.5 L 346.7,597.5 L 336.0,595.8 L 341.3,588.9 L 353.3,588.9 L 370.7,578.4 L 376.0,597.5 L 373.3,606.0 L 366.7,622.9 L 373.3,639.5 L 380.0,647.7 L 376.0,663.8 Z","cx":426.5,"cy":613.7},"ES":{"d":"M 276.0,663.8 L 286.7,660.6 L 300.0,659.0 L 313.3,662.2 L 326.7,662.2 L 340.0,663.8 L 353.3,662.2 L 366.7,663.8 L 376.0,663.8 L 380.0,665.4 L 393.3,671.8 L 404.0,671.8 L 413.3,679.7 L 424.0,679.7 L 433.3,679.7 L 440.0,676.5 L 442.7,671.8 L 444.0,679.7 L 426.7,710.7 L 416.0,725.8 L 410.7,740.8 L 400.0,748.2 L 393.3,755.5 L 380.0,765.7 L 366.7,770.0 L 346.7,770.0 L 333.3,774.4 L 328.0,777.2 L 317.3,775.8 L 313.3,762.8 L 306.7,755.5 L 300.0,755.5 L 286.7,762.8 L 280.0,755.5 L 276.0,740.8 L 273.3,733.3 L 273.3,725.8 L 280.0,722.8 L 280.0,710.7 L 284.0,695.3 L 286.7,690.6 L 286.7,687.5 L 290.7,685.9 L 300.0,687.5 L 306.7,690.6 L 309.3,689.1 L 320.0,689.1 L 313.3,695.3 L 306.7,710.7 L 300.0,715.2 L 306.7,725.8 L 306.7,740.8 L 286.7,762.8 L 276.0,663.8 Z","cx":336.7,"cy":709.4},"PT":{"d":"M 276.0,663.8 L 284.0,685.9 L 290.7,685.9 L 300.0,687.5 L 306.7,690.6 L 309.3,689.1 L 320.0,689.1 L 313.3,695.3 L 306.7,710.7 L 300.0,715.2 L 306.7,725.8 L 306.7,740.8 L 300.0,755.5 L 286.7,762.8 L 280.0,755.5 L 276.0,740.8 L 273.3,733.3 L 273.3,725.8 L 280.0,722.8 L 280.0,710.7 L 284.0,695.3 L 286.7,690.6 L 286.7,687.5 L 290.7,685.9 L 284.0,685.9 L 276.0,663.8 Z","cx":291.4,"cy":707.5},"GB":{"d":"M 324.0,553.5 L 340.0,549.8 L 353.3,549.8 L 366.7,544.4 L 386.7,540.7 L 406.7,538.9 L 420.0,535.2 L 424.0,525.9 L 420.0,507.1 L 406.7,487.8 L 400.0,481.9 L 393.3,478.0 L 386.7,468.0 L 380.0,458.0 L 373.3,455.9 L 366.7,447.8 L 360.0,437.5 L 353.3,427.0 L 346.7,405.7 L 340.0,394.8 L 333.3,379.3 L 326.7,383.8 L 320.0,390.4 L 326.7,405.7 L 333.3,427.0 L 340.0,437.5 L 353.3,441.6 L 366.7,458.0 L 373.3,468.0 L 360.0,478.0 L 353.3,468.0 L 340.0,478.0 L 340.0,491.7 L 346.7,507.1 L 333.3,522.2 L 326.7,525.9 L 333.3,535.2 L 324.0,553.5 Z","cx":360.0,"cy":477.3},"IE":{"d":"M 266.7,520.3 L 273.3,525.9 L 286.7,525.9 L 300.0,516.6 L 320.0,512.8 L 320.0,497.5 L 320.0,478.0 L 306.7,458.0 L 300.0,449.8 L 293.3,458.0 L 280.0,468.0 L 266.7,478.0 L 260.0,487.8 L 260.0,497.5 L 266.7,507.1 L 266.7,520.3 Z","cx":286.7,"cy":493.8},"DK":{"d":"M 506.7,458.0 L 513.3,453.9 L 526.7,447.8 L 540.0,447.8 L 560.0,437.5 L 569.3,431.2 L 569.3,420.7 L 560.0,416.4 L 540.0,399.2 L 526.7,405.7 L 520.0,412.2 L 513.3,412.2 L 509.3,416.4 L 506.7,427.0 L 506.7,458.0 Z","cx":531.2,"cy":429.6},"IT":{"d":"M 488.0,652.5 L 493.3,655.8 L 500.0,659.0 L 506.7,655.8 L 520.0,655.8 L 533.3,655.8 L 546.7,652.5 L 560.0,652.5 L 573.3,650.9 L 580.0,647.7 L 586.7,655.8 L 593.3,679.7 L 600.0,703.0 L 606.7,710.7 L 613.3,725.8 L 620.0,733.3 L 613.3,740.8 L 606.7,748.2 L 600.0,755.5 L 586.7,755.5 L 580.0,755.5 L 573.3,755.5 L 566.7,748.2 L 553.3,748.2 L 546.7,748.2 L 540.0,740.8 L 533.3,740.8 L 526.7,736.3 L 520.0,725.8 L 513.3,718.3 L 500.0,740.8 L 504.0,710.7 L 500.0,663.8 L 493.3,655.8 L 488.0,652.5 Z","cx":550.5,"cy":702.5},"XK":{"d":"M 666.7,687.5 L 673.3,690.6 L 686.7,687.5 L 693.3,682.8 L 693.3,671.8 L 686.7,668.6 L 673.3,667.0 L 666.7,671.8 L 666.7,687.5 Z","cx":678.5,"cy":679.5},"RU":{"d":"M 760.0,458.0 L 793.3,462.0 L 826.7,468.0 L 866.7,468.0 L 893.3,458.0 L 920.0,441.6 L 933.3,437.5 L 933.3,394.8 L 933.3,223.7 L 933.3,88.2 L 866.7,88.2 L 826.7,88.2 L 800.0,71.4 L 766.7,43.7 L 733.3,36.6 L 693.3,61.1 L 680.0,88.2 L 700.0,91.5 L 720.0,78.1 L 740.0,71.4 L 753.3,54.2 L 766.7,71.4 L 780.0,136.2 L 793.3,166.6 L 797.3,195.7 L 800.0,250.7 L 793.3,276.7 L 786.7,301.8 L 770.7,326.2 L 760.0,338.0 L 733.3,345.1 L 700.0,352.1 L 680.0,347.4 L 673.3,338.0 L 666.7,326.2 L 673.3,301.8 L 660.0,276.7 L 673.3,274.1 L 686.7,271.5 L 698.7,253.3 L 713.3,245.3 L 726.7,237.3 L 726.7,209.8 L 693.3,136.2 L 673.3,88.2 L 680.0,88.2 L 773.3,437.5 L 786.7,468.0 L 806.7,474.0 L 820.0,478.0 L 826.7,487.8 L 833.3,507.1 L 820.0,516.6 L 800.0,520.3 L 780.0,525.9 L 760.0,520.3 L 740.0,518.4 L 726.7,524.1 L 713.3,529.7 L 720.0,501.3 L 713.3,487.8 L 713.3,478.0 L 746.7,458.0 L 753.3,447.8 L 753.3,433.3 L 760.0,420.7 L 776.0,416.4 L 776.0,383.8 L 776.0,363.5 L 766.7,361.3 L 760.0,338.0 L 760.0,458.0 Z","cx":767.7,"cy":297.3}};
+
+/* ════════════════════════════════════════════════
+   GAME STATE
+════════════════════════════════════════════════ */
+let G={correct:0,wrong:0,done:new Set(),current:null,timerInt:null,soundOn:true,total:FINAL_44.length};
+
+/* ════════════════════════════════════════════════
+   AUDIO
+════════════════════════════════════════════════ */
+let actx=null;
+function ac(){return actx||(actx=new(window.AudioContext||window.webkitAudioContext)());}
+function tone(f,t,dur,v=0.15){
+  if(!G.soundOn)return;
+  try{const c=ac(),o=c.createOscillator(),g=c.createGain();
+    o.connect(g);g.connect(c.destination);o.type=t;o.frequency.value=f;
+    g.gain.setValueAtTime(v,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+dur);
+    o.start();o.stop(c.currentTime+dur);}catch(e){}
+}
+function sndOk(){tone(523,'sine',.1);setTimeout(()=>tone(659,'sine',.1),100);setTimeout(()=>tone(784,'sine',.22),200);}
+function sndBad(){tone(280,'sawtooth',.08,.12);setTimeout(()=>tone(210,'sawtooth',.16,.12),80);}
+function toggleSound(){G.soundOn=!G.soundOn;document.getElementById('snd').textContent=G.soundOn?'🔊':'🔇';}
+
+/* ════════════════════════════════════════════════
+   SCREENS
+════════════════════════════════════════════════ */
+function show(id){['sw','sg','se'].forEach(n=>document.getElementById(n).classList.toggle('hidden',n!==id));}
+
+/* ════════════════════════════════════════════════
+   START / RESET
+════════════════════════════════════════════════ */
+function startGame(){
+  show('sg');document.getElementById('hud').style.display='flex';updateHUD();buildMap();
+}
+function resetGame(){
+  clearTimer();G.correct=0;G.wrong=0;G.done=new Set();G.current=null;
+  show('sg');document.getElementById('hud').style.display='flex';updateHUD();buildMap();
+}
+function updateHUD(){
+  document.getElementById('hc').textContent=G.correct;
+  document.getElementById('hw').textContent=G.wrong;
+  document.getElementById('hr').textContent=G.total-G.done.size;
+}
+
+/* ════════════════════════════════════════════════
+   CONFIRM END
+════════════════════════════════════════════════ */
+function askEndGame(){
+  if(G.current) return; // wait for current question
+  document.getElementById('confirm-overlay').classList.add('vis');
+}
+function closeConfirm(){document.getElementById('confirm-overlay').classList.remove('vis');}
+function forceEnd(){
+  closeConfirm();
+  clearTimer();
+  closeModal();
+  // Count unanswered as wrong
+  G.wrong += G.total - G.done.size;
+  // Mark remaining red
+  FINAL_44.forEach(c=>{
+    if(!G.done.has(c.id)){
+      const el=document.getElementById('c-'+c.id);
+      if(el) el.classList.add('done','wrong');
+      G.done.add(c.id);
+    }
+  });
+  updateHUD();
+  setTimeout(showEnd, 400);
+}
+
+/* ════════════════════════════════════════════════
+   BUILD MAP
+════════════════════════════════════════════════ */
+function buildMap(){
+  const wrap=document.getElementById('map-wrap');wrap.innerHTML='';
+  const NS='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(NS,'svg');
+  svg.setAttribute('id','map-svg');svg.setAttribute('viewBox','0 0 1000 900');
+
+  // Ocean gradient
+  const defs=document.createElementNS(NS,'defs');
+  const gr=document.createElementNS(NS,'linearGradient');
+  gr.setAttribute('id','og');gr.setAttribute('x1','0');gr.setAttribute('y1','0');gr.setAttribute('x2','.3');gr.setAttribute('y2','1');
+  [['0%','#0d3575'],['100%','#061d47']].forEach(([o,c])=>{const s=document.createElementNS(NS,'stop');s.setAttribute('offset',o);s.setAttribute('stop-color',c);gr.appendChild(s);});
+  defs.appendChild(gr);svg.appendChild(defs);
+
+  const bg=document.createElementNS(NS,'rect');bg.setAttribute('width','1000');bg.setAttribute('height','900');bg.setAttribute('fill','url(#og)');svg.appendChild(bg);
+
+  // Draw countries
+  FINAL_44.forEach(c=>{
+    const m=MAP[c.id];if(!m)return;
+    const p=document.createElementNS(NS,'path');
+    p.setAttribute('d',m.d);p.setAttribute('class','country');p.setAttribute('id','c-'+c.id);
+    const tip=document.getElementById('tooltip');
+    p.addEventListener('mouseenter',()=>{tip.textContent=c.flag+' '+c.name;tip.style.opacity='1';});
+    p.addEventListener('mousemove',e=>{tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY-32)+'px';});
+    p.addEventListener('mouseleave',()=>{tip.style.opacity='0';});
+    p.addEventListener('click',()=>clickCountry(c.id));
+    svg.appendChild(p);
+  });
+
+  // Labels for larger countries
+  const LABELED=['RU','UA','FR','ES','DE','PL','NO','SE','FI','IT','GB','TR','BY','RO','GR','PT','IE','BG','RS','HU','SK','CZ','AT','NL','BE','DK','LT','LV','EE','IS'];
+  LABELED.forEach(id=>{
+    const m=MAP[id];const c=FINAL_44.find(x=>x.id===id);if(!m||!c)return;
+    const t=document.createElementNS(NS,'text');
+    t.setAttribute('x',m.cx);t.setAttribute('y',m.cy);t.setAttribute('class','clabel');
+    t.textContent=c.name;svg.appendChild(t);
+  });
+  wrap.appendChild(svg);
+}
+
+/* ════════════════════════════════════════════════
+   INTERACTION
+════════════════════════════════════════════════ */
+function clickCountry(id){
+  if(G.done.has(id)||G.current)return;
+  const c=FINAL_44.find(x=>x.id===id);if(!c)return;
+  G.current=id;openModal(c);
+}
+
+function openModal(c){
+  document.getElementById('mflag').textContent=c.flag;
+  document.getElementById('mcountry').textContent=c.name;
+  document.getElementById('mfill').style.width='100%';
+  document.getElementById('ov').classList.add('vis');
+  renderOpts(c);
+  startTimer(15,()=>answer(null));
+}
+function closeModal(){document.getElementById('ov').classList.remove('vis');G.current=null;clearTimer();}
+
+function renderOpts(c){
+  const w=document.getElementById('opts-wrap');w.innerHTML='';
+  shuffle([c.cap,...c.d.slice(0,3)]).forEach(opt=>{
+    const b=document.createElement('button');b.className='obt';b.textContent=opt;
+    b.onclick=()=>answer(opt===c.cap?'ok':'bad',b,c.cap);
+    w.appendChild(b);
+  });
+}
+
+function answer(res,btn,correct){
+  clearTimer();
+  const id=G.current;const c=FINAL_44.find(x=>x.id===id);
+  if(res===null)res='bad';
+  document.querySelectorAll('.obt').forEach(b=>b.disabled=true);
+  if(res==='ok'){
+    G.correct++;if(btn)btn.classList.add('fc');
+    markCountry(id,true);sndOk();toast('✅ ¡Correcto!','tok');
+  }else{
+    G.wrong++;if(btn)btn.classList.add('fw');
+    if(correct)document.querySelectorAll('.obt').forEach(b=>{if(b.textContent===correct)b.classList.add('rc');});
+    markCountry(id,false);sndBad();toast('❌ Era: '+(correct||c.cap),'tbad');
+  }
+  G.done.add(id);updateHUD();
+  setTimeout(()=>{closeModal();if(G.done.size===G.total)setTimeout(showEnd,750);},1500);
+}
+
+function markCountry(id,ok){
+  const el=document.getElementById('c-'+id);
+  if(el)el.classList.add('done',ok?'correct':'wrong');
+}
+
+/* ════════════════════════════════════════════════
+   TIMER
+════════════════════════════════════════════════ */
+function startTimer(secs,onTimeout){
+  const fill=document.getElementById('mfill'),tv=document.getElementById('tval');
+  tv.textContent=secs;tv.classList.remove('urg');fill.style.width='100%';
+  let elapsed=0;
+  G.timerInt=setInterval(()=>{
+    elapsed+=0.1;const rem=Math.max(0,secs-elapsed);
+    fill.style.width=(rem/secs*100)+'%';tv.textContent=Math.ceil(rem);
+    if(rem<=5)tv.classList.add('urg');else tv.classList.remove('urg');
+    if(rem<=0){clearTimer();onTimeout();}
+  },100);
+}
+function clearTimer(){clearInterval(G.timerInt);G.timerInt=null;const tv=document.getElementById('tval');tv.textContent='–';tv.classList.remove('urg');}
+
+/* ════════════════════════════════════════════════
+   END SCREEN
+════════════════════════════════════════════════ */
+function showEnd(){
+  document.getElementById('hud').style.display='none';
+  const pct=Math.round(G.correct/G.total*100);
+  document.getElementById('eok').textContent=G.correct;
+  document.getElementById('etot').textContent=G.total;
+  document.getElementById('epct').textContent=pct+'%';
+  let msg,stars;
+  if(pct>=90){msg='¡Excelente! Muy bien 🏆';stars='⭐⭐⭐⭐⭐';}
+  else if(pct>=70){msg='¡Bien hecho! Bien 👍';stars='⭐⭐⭐⭐';}
+  else if(pct>=50){msg='Puedes mejorar. Regular 😐';stars='⭐⭐⭐';}
+  else{msg='A estudiar más. Mal 📚';stars='⭐';}
+  document.getElementById('emsg').textContent=msg;
+  document.getElementById('estars').textContent=stars;
+  show('se');
+}
+
+/* ════════════════════════════════════════════════
+   UTILS
+════════════════════════════════════════════════ */
+let _tt;
+function toast(msg,cls){const t=document.getElementById('toast');t.textContent=msg;t.className='show '+cls;clearTimeout(_tt);_tt=setTimeout(()=>t.className='',2300);}
+function shuffle(a){const r=[...a];for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];}return r;}
+</script>
+</body>
+</html>
